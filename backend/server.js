@@ -18,11 +18,17 @@ connectCloudinary();
 
 // middlewares
 app.use(express.json());
-app.use(cors( {
-  origins: ["https://prescripto-client-view.vercel.app", "https://prescripto-admin-view.vercel.app"],
-  methods: ["GET", "POST", "PUT", "DELETE"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-}));
+app.use(
+  cors({
+    origin: [
+      "https://prescripto-client-view.vercel.app",
+      "https://prescripto-admin-view.vercel.app"
+    ],
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization", "token", "aToken", "dToken"], // Add any custom headers you use
+    credentials: true, // <--- Add this
+  })
+);
 
 // api endpoints
 app.use("/api/admin", adminRouter);
