@@ -19,7 +19,7 @@ connectCloudinary();
 // middlewares
 app.use(express.json());
 app.use(cors( {
-  origins: ["https://prescripto-client-view.vercel.app/", "https://prescripto-admin-view.vercel.app/"],
+  origins: ["https://prescripto-client-view.vercel.app", "https://prescripto-admin-view.vercel.app"],
   methods: ["GET", "POST", "PUT", "DELETE"],
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
