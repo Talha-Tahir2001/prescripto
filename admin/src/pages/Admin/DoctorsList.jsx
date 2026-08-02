@@ -1,9 +1,12 @@
-import React, { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { AdminContext } from "../../context/AdminContext";
+import WeeklyScheduleEditor from "../../components/WeeklyScheduleEditor";
 
 const DoctorsList = () => {
-  const { doctors, aToken, getAllDoctors, changeAvailability } =
+  const { doctors, aToken, getAllDoctors, changeAvailability, updateDoctorSchedule } =
     useContext(AdminContext);
+  const [editingDoctor, setEditingDoctor] = useState(null);
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     if (aToken) {
       getAllDoctors();
@@ -37,6 +40,24 @@ const DoctorsList = () => {
                 />
                 <p>Available</p>
               </div>
+              <button
+                type="button"
+                className="mt-3 text-sm text-primary underline"
+                onClick={() => setEditingDoctor(editingDoctor === item._id ? null : item._id)}
+              >
+                {editingDoctor === item._id ? "Hide schedule" : "Edit schedule"}
+              </button>
+              {editingDoctor === item._id && (
+                <WeeklyScheduleEditor
+                  schedule={item.weeklySchedule}
+                  saving={saving}
+                  onSave={async (schedule) => {
+                    setSaving(true);
+                    await updateDoctorSchedule(item._id, schedule);
+                    setSaving(false);
+                  }}
+                />
+              )}
             </div>
           </div>
         ))}

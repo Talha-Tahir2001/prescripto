@@ -1,4 +1,19 @@
-import React, { useContext, useEffect } from "react";
+import { useContext, useEffect } from "react";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 import { AdminContext } from "../../context/AdminContext";
 import { assets } from "../../assets/assets";
 import { AppContext } from "../../context/AppContext";
@@ -13,7 +28,7 @@ const Dashboard = () => {
     if (aToken) {
       getDashData();
     }
-  }, [aToken]);
+  }, [aToken, getDashData]);
 
   return (
     dashData && (
@@ -47,6 +62,55 @@ const Dashboard = () => {
               </p>
               <p className="text-gray-400">Patients</p>
             </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-[2fr_1fr] gap-5 mt-8">
+          <div className="bg-white rounded border p-4">
+            <p className="font-semibold mb-4">Appointments this week</p>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={dashData.appointmentTrends || []}>
+                  <CartesianGrid strokeDasharray="3 3" />
+                  <XAxis dataKey="date" />
+                  <YAxis allowDecimals={false} />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="appointments" stroke="#5f6fff" strokeWidth={3} name="Total" />
+                  <Line type="monotone" dataKey="completed" stroke="#22c55e" name="Completed" />
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="bg-white rounded border p-4">
+            <p className="font-semibold mb-4">Appointment status</p>
+            <div className="h-72">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie data={dashData.statusSummary || []} dataKey="value" nameKey="name" outerRadius={90} label>
+                    {(["#22c55e", "#5f6fff", "#f87171"]).map((color) => <Cell key={color} fill={color} />)}
+                  </Pie>
+                  <Tooltip />
+                  <Legend />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded border p-4 mt-5">
+          <p className="font-semibold mb-4">Revenue from paid appointments</p>
+          <div className="h-64">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dashData.appointmentTrends || []}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="date" />
+                <YAxis />
+                <Tooltip />
+                <Bar dataKey="revenue" fill="#5f6fff" name="Revenue" />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 

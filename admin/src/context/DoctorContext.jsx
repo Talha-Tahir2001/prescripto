@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import { createContext, useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -105,6 +106,26 @@ const DoctorContextProvider = (props) => {
     }
   };
 
+  const updateDoctorSchedule = async (weeklySchedule) => {
+    try {
+      const { data } = await axios.post(
+        backendUrl + "/api/doctor/update-schedule",
+        { weeklySchedule },
+        { headers: { dToken } }
+      );
+      if (data.success) {
+        toast.success(data.message);
+        setProfileData((current) => ({ ...current, weeklySchedule: data.weeklySchedule }));
+      } else {
+        toast.error(data.message);
+      }
+      return data.success;
+    } catch (error) {
+      toast.error(error.message);
+      return false;
+    }
+  };
+
   const value = {
     dToken,
     setDToken,
@@ -120,6 +141,7 @@ const DoctorContextProvider = (props) => {
     profileData,
     setProfileData,
     getProfileData,
+    updateDoctorSchedule,
   };
 
   return (

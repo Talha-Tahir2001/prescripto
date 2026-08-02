@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import { useContext, useState } from "react";
 import { assets } from "../../assets/assets";
 import { AdminContext } from "../../context/AdminContext";
 import { toast } from "react-toastify";
@@ -16,17 +16,20 @@ const AddDoctor = () => {
   const [degree, SetDegree] = useState("");
   const [address1, SetAddress1] = useState("");
   const [address2, SetAddress2] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { backendUrl, aToken } = useContext(AdminContext);
 
   const onSubmitHandler = async (event) => {
     event.preventDefault();
+    if (isSubmitting) return;
 
     try {
       if (!docImg) {
         return toast.error("Image Not Selected");
       }
 
+      setIsSubmitting(true);
       const formData = new FormData();
 
       formData.append("image", docImg);
@@ -71,6 +74,8 @@ const AddDoctor = () => {
     } catch (error) {
       toast.error(error.message);
       console.log(error);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -237,9 +242,10 @@ const AddDoctor = () => {
 
         <button
           type="submit"
+          disabled={isSubmitting}
           className="bg-primary px-10 py-3 mt-4 text-white rounded-full"
         >
-          Add doctor
+          {isSubmitting ? "Adding doctor..." : "Add doctor"}
         </button>
       </div>
     </form>

@@ -1,3 +1,4 @@
+/* eslint-disable react/prop-types */
 import axios from "axios";
 import { createContext, useState } from "react";
 import { toast } from "react-toastify";
@@ -47,6 +48,28 @@ const AdminContextProvider = (props) => {
       }
     } catch (error) {
       toast.error(error.message);
+    }
+  };
+
+  const updateDoctorSchedule = async (docId, weeklySchedule) => {
+    try {
+      const { data } = await axios.post(
+        backendUrl + "/api/admin/update-schedule",
+        { docId, weeklySchedule },
+        { headers: { aToken } }
+      );
+      if (data.success) {
+        toast.success(data.message);
+        setDoctors((current) => current.map((doctor) => (
+          doctor._id === docId ? { ...doctor, weeklySchedule: data.weeklySchedule } : doctor
+        )));
+      } else {
+        toast.error(data.message);
+      }
+      return data.success;
+    } catch (error) {
+      toast.error(error.message);
+      return false;
     }
   };
 
@@ -109,6 +132,7 @@ const AdminContextProvider = (props) => {
     doctors,
     getAllDoctors,
     changeAvailability,
+    updateDoctorSchedule,
     appointments,
     setAppointments,
     getAllAppointments,

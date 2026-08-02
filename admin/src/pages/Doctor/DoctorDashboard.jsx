@@ -1,4 +1,4 @@
-import React, { useContext, useEffect } from "react";
+import { useContext, useEffect } from "react";
 import { DoctorContext } from "../../context/DoctorContext";
 import { assets } from "../../assets/assets";
 import { AppContext } from "../../context/AppContext";
@@ -7,7 +7,6 @@ const DoctorDashboard = () => {
   const {
     dToken,
     dashData,
-    setDashData,
     getDashData,
     completeAppointment,
     cancelAppointment,
@@ -18,7 +17,7 @@ const DoctorDashboard = () => {
     if (dToken) {
       getDashData();
     }
-  }, [dToken]);
+  }, [dToken, getDashData]);
 
   return (
     dashData && (

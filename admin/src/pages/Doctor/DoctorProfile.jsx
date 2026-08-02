@@ -1,11 +1,19 @@
-import React, { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import { DoctorContext } from "../../context/DoctorContext";
 import { AppContext } from "../../context/AppContext";
 import axios from "axios";
 import { toast } from "react-toastify";
+import WeeklyScheduleEditor from "../../components/WeeklyScheduleEditor";
 
 const DoctorProfile = () => {
-  const { dToken, profileData, setProfileData, getProfileData, backendUrl } =
+  const {
+    dToken,
+    profileData,
+    setProfileData,
+    getProfileData,
+    backendUrl,
+    updateDoctorSchedule,
+  } =
     useContext(DoctorContext);
   const { currency } = useContext(AppContext);
 
@@ -167,6 +175,11 @@ const DoctorProfile = () => {
                 Edit
               </button>
             )}
+
+            <WeeklyScheduleEditor
+              schedule={profileData.weeklySchedule}
+              onSave={updateDoctorSchedule}
+            />
           </div>
         </div>
       </div>
