@@ -19,6 +19,15 @@ const Appointment = () => {
   const [docSlots, setDocSlots] = useState([]);
   const [slotIndex, setSlotIndex] = useState(0);
   const [slotTime, setSlotTime] = useState("");
+  const defaultSchedule = {
+    monday: { enabled: true, start: "10:00", end: "21:00" },
+    tuesday: { enabled: true, start: "10:00", end: "21:00" },
+    wednesday: { enabled: true, start: "10:00", end: "21:00" },
+    thursday: { enabled: true, start: "10:00", end: "21:00" },
+    friday: { enabled: true, start: "10:00", end: "21:00" },
+    saturday: { enabled: true, start: "10:00", end: "21:00" },
+    sunday: { enabled: false, start: "10:00", end: "21:00" },
+  };
 
   const fetchDocInfo = useCallback(async () => {
     const docInfo = doctors.find((doc) => doc._id === docId);
@@ -40,21 +49,26 @@ const Appointment = () => {
       let currentDate = new Date(today);
       currentDate.setDate(today.getDate() + i);
 
-      // setting end time of the date with index
-      let endTime = new Date();
-      endTime.setDate(today.getDate() + i);
-      endTime.setHours(21, 0, 0, 0);
+      const dayNames = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+      const daySchedule = (docInfo.weeklySchedule || defaultSchedule)[dayNames[currentDate.getDay()]];
+      if (!daySchedule?.enabled) {
+        setDocSlots((prev) => [...prev, []]);
+        continue;
+      }
 
       // setting hours
-      if (today.getDate() === currentDate.getDate()) {
-        currentDate.setHours(
-          currentDate.getHours() > 10 ? currentDate.getHours() + 1 : 10
-        );
-        currentDate.setMinutes(currentDate.getMinutes() > 30 ? 30 : 0);
+      const [startHour, startMinute] = daySchedule.start.split(":").map(Number);
+      const [endHour, endMinute] = daySchedule.end.split(":").map(Number);
+      if (today.getDate() === currentDate.getDate() && today.getMonth() === currentDate.getMonth()) {
+        const nextHour = today.getMinutes() > 30 ? today.getHours() + 1 : today.getHours();
+        const nextMinute = today.getMinutes() > 30 ? 0 : 30;
+        currentDate.setHours(Math.max(startHour, nextHour), nextHour < startHour ? startMinute : nextMinute, 0, 0);
       } else {
-        currentDate.setHours(10);
-        currentDate.setMinutes(0);
+        currentDate.setHours(startHour, startMinute, 0, 0);
       }
+
+      const endTime = new Date(currentDate);
+      endTime.setHours(endHour, endMinute, 0, 0);
 
       let timeSlots = [];
 
@@ -72,7 +86,7 @@ const Appointment = () => {
         const slotTime = formattedTime;
 
         const isSlotAvailable =
-          docInfo.slots_booked[slotDate] &&
+          docInfo.slots_booked?.[slotDate] &&
           docInfo.slots_booked[slotDate].includes(slotTime)
             ? false
             : true;
@@ -100,6 +114,10 @@ const Appointment = () => {
     }
 
     try {
+      if (!slotTime || !docSlots[slotIndex]?.length) {
+        toast.warn("Select an available time slot");
+        return;
+      }
       const date = docSlots[slotIndex][0].datetime;
 
       let day = date.getDate();
@@ -207,7 +225,7 @@ const Appointment = () => {
           </div>
 
           <div className="flex items-center gap-3 w-full overflow-x-scroll mt-4">
-            {docSlots.length &&
+            {docSlots.length && docSlots[slotIndex]?.length ?
               docSlots[slotIndex].map((item, index) => (
                 <p
                   onClick={() => setSlotTime(item.time)}
@@ -220,7 +238,7 @@ const Appointment = () => {
                 >
                   {item.time.toLowerCase()}
                 </p>
-              ))}
+              )) : <p className="text-sm text-gray-400">No slots available on this day</p>}
           </div>
           <button
             onClick={bookAppointment}
