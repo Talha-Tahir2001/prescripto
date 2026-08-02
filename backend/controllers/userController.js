@@ -4,6 +4,7 @@ import bycrypt from "bcrypt";
 import userModel from "../models/userModel.js";
 import doctorModel from "../models/doctorModel.js";
 import appointmentModel from "../models/appointmentModel.js";
+import { DEFAULT_WEEKLY_SCHEDULE, WEEKDAYS } from "../utils/weeklySchedule.js";
 
 import stripe from 'stripe';
 import razorpay from 'razorpay';
@@ -147,6 +148,31 @@ const bookAppointment = async (req, res) => {
 
     if (!docData.available) {
       return res.json({ success: false, message: "Doctor not available" });
+    }
+
+    const appointmentDate = slotDate.split("_");
+    const requestedDate = new Date(
+      Number(appointmentDate[2]),
+      Number(appointmentDate[1]) - 1,
+      Number(appointmentDate[0])
+    );
+    const dayName = WEEKDAYS[(requestedDate.getDay() + 6) % 7];
+    const schedule = (docData.weeklySchedule || DEFAULT_WEEKLY_SCHEDULE)[dayName];
+    if (!schedule?.enabled) {
+      return res.json({ success: false, message: "Doctor is not available on this day" });
+    }
+
+    const normalizedTime = slotTime.match(/^(\d{1,2}):(\d{2})\s?(AM|PM)$/i);
+    if (!normalizedTime) {
+      return res.json({ success: false, message: "Invalid appointment time" });
+    }
+    let hour = Number(normalizedTime[1]) % 12;
+    if (normalizedTime[3].toUpperCase() === "PM") hour += 12;
+    const requestedMinutes = hour * 60 + Number(normalizedTime[2]);
+    const scheduleStart = Number(schedule.start.slice(0, 2)) * 60 + Number(schedule.start.slice(3));
+    const scheduleEnd = Number(schedule.end.slice(0, 2)) * 60 + Number(schedule.end.slice(3));
+    if (requestedMinutes < scheduleStart || requestedMinutes >= scheduleEnd) {
+      return res.json({ success: false, message: "Selected time is outside the doctor's schedule" });
     }
 
     let slots_booked = docData.slots_booked;

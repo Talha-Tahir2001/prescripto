@@ -22,7 +22,9 @@ app.use(
   cors({
     origin: [
       "https://prescripto-client-view.vercel.app",
-      "https://prescripto-admin-view.vercel.app"
+      "https://prescripto-admin-view.vercel.app",
+      "http://localhost:5174",
+      "http://localhost:5173",
     ],
     methods: ["GET", "POST", "PUT", "DELETE"],
     allowedHeaders: ["Content-Type", "Authorization", "token", "aToken", "dToken"], // Add any custom headers you use

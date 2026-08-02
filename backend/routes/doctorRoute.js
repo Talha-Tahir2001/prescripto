@@ -8,6 +8,7 @@ import {
   doctorDashboard,
   doctorProfile,
   updateDoctorProfile,
+  updateDoctorSchedule,
 } from "../controllers/doctorController.js";
 import authDoctor from "../middlewares/authDoctor.js";
 
@@ -21,5 +22,6 @@ doctorRouter.post("/cancel-appointment", authDoctor, appointmentCancel);
 doctorRouter.get("/dashboard", authDoctor, doctorDashboard);
 doctorRouter.get("/profile", authDoctor, doctorProfile);
 doctorRouter.post("/update-profile", authDoctor, updateDoctorProfile);
+doctorRouter.post("/update-schedule", authDoctor, updateDoctorSchedule);
 
 export default doctorRouter;

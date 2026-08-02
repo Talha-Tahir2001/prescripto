@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { DEFAULT_WEEKLY_SCHEDULE } from "../utils/weeklySchedule.js";
 
 const doctorSchema = new mongoose.Schema(
   {
@@ -15,6 +16,7 @@ const doctorSchema = new mongoose.Schema(
     address: { type: Object, required: true },
     date: { type: Number, required: true },
     slots_booked: { type: Object, default: {} },
+    weeklySchedule: { type: Object, default: () => DEFAULT_WEEKLY_SCHEDULE },
   },
   { minimize: false }
 );

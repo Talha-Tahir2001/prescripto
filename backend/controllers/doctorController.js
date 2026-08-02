@@ -2,6 +2,7 @@ import doctorModel from "../models/doctorModel.js";
 import bycrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import appointmentModel from "../models/appointmentModel.js";
+import { normalizeWeeklySchedule } from "../utils/weeklySchedule.js";
 
 const changeAvailability = async (req, res) => {
   try {
@@ -168,6 +169,23 @@ const updateDoctorProfile = async (req, res) => {
   }
 };
 
+// API to update the authenticated doctor's recurring weekly schedule
+const updateDoctorSchedule = async (req, res) => {
+  try {
+    const { docId, weeklySchedule } = req.body;
+    if (!weeklySchedule) {
+      return res.json({ success: false, message: "Schedule details are required" });
+    }
+
+    const schedule = normalizeWeeklySchedule(weeklySchedule);
+    await doctorModel.findByIdAndUpdate(docId, { weeklySchedule: schedule });
+    res.json({ success: true, message: "Schedule Updated", weeklySchedule: schedule });
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: error.message });
+  }
+};
+
 export {
   changeAvailability,
   doctorList,
@@ -178,4 +196,5 @@ export {
   doctorDashboard,
   doctorProfile,
   updateDoctorProfile,
+  updateDoctorSchedule,
 };

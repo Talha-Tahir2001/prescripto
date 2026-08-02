@@ -5,6 +5,8 @@ import doctorModel from "../models/doctorModel.js";
 import jwt from "jsonwebtoken";
 import appointmentModel from "../models/appointmentModel.js";
 import userModel from "../models/userModel.js";
+import { sendDoctorWelcomeEmail } from "../services/mailService.js";
+import { normalizeWeeklySchedule } from "../utils/weeklySchedule.js";
 
 // API for adding doctor
 const addDoctor = async (req, res) => {
@@ -80,7 +82,16 @@ const addDoctor = async (req, res) => {
     const newDoctor = new doctorModel(doctorData);
     await newDoctor.save();
 
-    res.json({ success: true, message: "Doctor Added" });
+    try {
+      await sendDoctorWelcomeEmail({ name, email, password });
+      res.json({ success: true, message: "Doctor added and welcome email sent" });
+    } catch (emailError) {
+      console.log("Welcome email failed, but doctor was saved:", emailError.message);
+      console.error("Email Error:");
+      console.error(emailError);
+      console.error(emailError.stack);
+      res.json({ success: true, message: "Doctor added but welcome email could not be sent" });
+    }
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: error.message });
@@ -112,6 +123,32 @@ const allDoctors = async (req, res) => {
   try {
     const doctors = await doctorModel.find({}).select("-password");
     res.json({ success: true, doctors });
+  } catch (error) {
+    console.log(error);
+    res.json({ success: false, message: error.message });
+  }
+};
+
+// API to update a doctor's recurring weekly schedule
+const updateDoctorSchedule = async (req, res) => {
+  try {
+    const { docId, weeklySchedule } = req.body;
+    if (!docId || !weeklySchedule) {
+      return res.json({ success: false, message: "Schedule details are required" });
+    }
+
+    const schedule = normalizeWeeklySchedule(weeklySchedule);
+    const doctor = await doctorModel.findByIdAndUpdate(
+      docId,
+      { weeklySchedule: schedule },
+      { new: true }
+    ).select("-password");
+
+    if (!doctor) {
+      return res.json({ success: false, message: "Doctor not found" });
+    }
+
+    res.json({ success: true, message: "Doctor schedule updated", weeklySchedule: doctor.weeklySchedule });
   } catch (error) {
     console.log(error);
     res.json({ success: false, message: error.message });
@@ -168,11 +205,44 @@ const adminDashboard = async (req, res) => {
     const users = await userModel.find({});
     const appointments = await appointmentModel.find({});
 
+    const dailyMap = new Map();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (let index = 6; index >= 0; index -= 1) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - index);
+      const key = date.toISOString().slice(0, 10);
+      dailyMap.set(key, {
+        date: key.slice(5),
+        appointments: 0,
+        completed: 0,
+        cancelled: 0,
+        revenue: 0,
+      });
+    }
+
+    appointments.forEach((appointment) => {
+      const key = new Date(appointment.date).toISOString().slice(0, 10);
+      const day = dailyMap.get(key);
+      if (!day) return;
+      day.appointments += 1;
+      if (appointment.isCompleted) day.completed += 1;
+      if (appointment.cancelled) day.cancelled += 1;
+      if (appointment.payment && !appointment.cancelled) day.revenue += appointment.amount;
+    });
+
     const dashData = {
       doctors: doctors.length,
       appointments: appointments.length,
       patients: users.length,
       latestAppointments: appointments.reverse().slice(0, 5),
+      appointmentTrends: Array.from(dailyMap.values()),
+      statusSummary: [
+        { name: "Completed", value: appointments.filter((item) => item.isCompleted).length },
+        { name: "Pending", value: appointments.filter((item) => !item.isCompleted && !item.cancelled).length },
+        { name: "Cancelled", value: appointments.filter((item) => item.cancelled).length },
+      ],
     };
 
     res.json({ success: true, dashData });
@@ -186,6 +256,7 @@ export {
   addDoctor,
   loginAdmin,
   allDoctors,
+  updateDoctorSchedule,
   appointmentsAdmin,
   appointmentCancel,
   adminDashboard,
